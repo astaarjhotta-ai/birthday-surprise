@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy Birthday Surprise 🎂</title>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg,#10062b,#40124a);
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      text-align: center;
+    }
+    canvas { display: block; }
+    #btns { margin-top: 15px; }
+    button {
+      padding: 10px 18px;
+      margin: 6px;
+      background: #FF6B6B;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+    }
+    #msg { margin-top: 20px; font-size: 20px; display:none; }
+    #confetti { position: fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; display:none; }
+  </style>
+</head>
+<body>
+  <h1>🎉 Happy Birthday My Love 🎉</h1>
+  <p>Cut the cake to see the surprise!</p>
+
+  <canvas id="cakeCanvas"></canvas>
+
+  <div id="btns">
+    <button onclick="cutCake()">Cut Cake 🍰</button>
+    <button onclick="resetCake()">Reset 🔄</button>
+  </div>
+
+  <div id="msg">❤️ I miss you so much! Wishing you the happiest birthday ever ❤️</div>
+
+  <canvas id="confetti"></canvas>
+
+  <audio id="bgm" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_5bb13e7f16.mp3?filename=birthday-112388.mp3"></audio>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    let scene, camera, renderer, cakeBase, cakeTop, knife;
+    let cut = false;
+
+    function init() {
+      const canvas = document.getElementById("cakeCanvas");
+      renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+      renderer.setSize(window.innerWidth*0.9, window.innerHeight*0.6);
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth/(window.innerHeight*0.6), 0.1, 100);
+      camera.position.set(3,3,5);
+
+      const light = new THREE.PointLight(0xffffff,1);
+      light.position.set(5,5,5);
+      scene.add(light);
+      scene.add(new THREE.AmbientLight(0x888888));
+
+      // Cake base
+      const baseGeo = new THREE.CylinderGeometry(1.2,1.2,0.6,32);
+      const baseMat = new THREE.MeshStandardMaterial({ color:0xF9E0D9 });
+      cakeBase = new THREE.Mesh(baseGeo, baseMat);
+      cakeBase.position.y = 0;
+      scene.add(cakeBase);
+
+      // Cake top
+      const topGeo = new THREE.CylinderGeometry(1.1,1.1,0.4,32);
+      const topMat = new THREE.MeshStandardMaterial({ color:0xFFD1DC });
+      cakeTop = new THREE.Mesh(topGeo, topMat);
+      cakeTop.position.y = 0.5;
+      scene.add(cakeTop);
+
+      // Knife
+      const knifeGeo = new THREE.BoxGeometry(0.05,0.05,1.2);
+      const knifeMat = new THREE.MeshStandardMaterial({ color:0x999999 });
+      knife = new THREE.Mesh(knifeGeo, knifeMat);
+      knife.position.set(-2,1,0);
+      scene.add(knife);
+
+      animate();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if(cut){
+        if(cakeTop.position.y < 1.5){
+          cakeTop.position.y += 0.01;
+          knife.position.x += 0.05;
+        }
+      }
+      renderer.render(scene, camera);
+    }
+
+    function cutCake(){
+      if(cut) return;
+      cut = true;
+      document.getElementById("bgm").play();
+      setTimeout(()=>{
+        document.getElementById("confetti").style.display="block";
+        startConfetti();
+      },1000);
+      setTimeout(()=>{
+        document.getElementById("msg").style.display="block";
+      },1500);
+    }
+
+    function resetCake(){
+      cut = false;
+      cakeTop.position.y = 0.5;
+      knife.position.x = -2;
+      document.getElementById("msg").style.display="none";
+      document.getElementById("confetti").style.display="none";
+    }
+
+    // Simple confetti using canvas 2D
+    const confettiCanvas = document.getElementById('confetti');
+    const confCtx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+    function startConfetti(){
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      confettiPieces = Array.from({length:150}).map(()=>({
+        x: Math.random()*confettiCanvas.width,
+        y: Math.random()*confettiCanvas.height - confettiCanvas.height,
+        r: Math.random()*6+4,
+        d: Math.random()*Math.PI*2,
+        color: `hsl(${Math.random()*360},100%,50%)`,
+        speed: Math.random()*3+2
+      }));
+      confettiLoop();
+    }
+
+    function confettiLoop(){
+      confCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+      for(let p of confettiPieces){
+        confCtx.beginPath();
+        confCtx.fillStyle=p.color;
+        confCtx.arc(p.x,p.y,p.r,0,2*Math.PI);
+        confCtx.fill();
+        p.y+=p.speed;
+        if(p.y>confettiCanvas.height){p.y=0; p.x=Math.random()*confettiCanvas.width;}
+      }
+      requestAnimationFrame(confettiLoop);
+    }
+
+    init();
+  </script>
+</body>
+</html>
